@@ -73,16 +73,28 @@ def _load_summaries(lang):
         return json.load(f)
 
 
+# Filled one language at a time (_ensure_lang), not when the module is
+# imported: OVOS imports every installed skill's module while it looks for
+# plugins - also a blacklisted one - and all four languages together kept
+# ~28 MB in memory (measured in Emkay, emkay-voice/emkay#210). The skill's
+# own language is loaded when it starts (initialize), so the first answer
+# is as quick as before; another language when it is first asked in.
 # lang -> {title -> {title, extract, description, topic}}
-SUMMARIES_BY_LANG = {lang: _load_summaries(lang) for lang in SUPPORTED_LANGS}
+SUMMARIES_BY_LANG = {}
 # lang -> {lowercased title -> canonical title}
-TITLE_INDEX_BY_LANG = {
-    lang: {title.lower(): title for title in summaries}
-    for lang, summaries in SUMMARIES_BY_LANG.items()
-}
-ALL_TITLES_LOWER_BY_LANG = {
-    lang: list(index.keys()) for lang, index in TITLE_INDEX_BY_LANG.items()
-}
+TITLE_INDEX_BY_LANG = {}
+ALL_TITLES_LOWER_BY_LANG = {}
+
+
+def _ensure_lang(lang):
+    """Load `lang`'s summaries and title index, once."""
+    if lang in SUMMARIES_BY_LANG or lang not in SUPPORTED_LANGS:
+        return
+    summaries = _load_summaries(lang)
+    index = {title.lower(): title for title in summaries}
+    SUMMARIES_BY_LANG[lang] = summaries
+    TITLE_INDEX_BY_LANG[lang] = index
+    ALL_TITLES_LOWER_BY_LANG[lang] = list(index.keys())
 
 # Deliberately simple substring prefixes, not full NLU - a safety
 # net / fallback catch, not a second implementation of intent
@@ -147,6 +159,7 @@ def resolve_title(subject, lang):
     article), then a fuzzy match against this language's titles as a
     fallback for minor STT variation. Returns a canonical title key
     into SUMMARIES_BY_LANG[lang], or None."""
+    _ensure_lang(lang)
     if not subject or lang not in SUMMARIES_BY_LANG:
         return None
     title_index = TITLE_INDEX_BY_LANG[lang]
@@ -288,6 +301,10 @@ class WikiOffline(FallbackSkill):
     platform routes there; the fallback handler catches whatever the
     rest of the pipeline - including Common Query itself, when it
     isn't reached at all - didn't answer."""
+
+    def initialize(self):
+        # this skill's own language is ready before the first question
+        _ensure_lang(self.lang.lower())
 
     def can_answer(self, message):
         """Lightweight pre-check for the fallback 'ping' broadcast -
