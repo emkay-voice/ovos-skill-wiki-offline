@@ -1,4 +1,4 @@
-# <img src='icon.png' card_color='#8E44AD' width='50' height='50' style='vertical-align:bottom'/> Wiki Offline
+# <img src='https://raw.githubusercontent.com/emkay-voice/ovos-skill-wiki-offline/main/icon.png' card_color='#8E44AD' width='50' height='50' style='vertical-align:bottom'/> Wiki Offline
 
 A fully offline general-knowledge fallback for OVOS - "who was
 Charlie Chaplin", "what is the Eiffel Tower", "tell me about tomato".
@@ -111,7 +111,7 @@ Wikipedia content is CC BY-SA 4.0; this skill bundles it offline the
 same way `ovos-skill-wikipedia` reads it aloud live. **Full
 attribution and licensing details, plus why Level 4 was chosen over
 Kiwix/ZIM, DBpedia, or Wikipedia's own larger vital-article levels:
-[CREDITS.md](CREDITS.md)** and **[DEVELOPMENT.md](DEVELOPMENT.md)**.
+[CREDITS.md](https://github.com/emkay-voice/ovos-skill-wiki-offline/blob/main/CREDITS.md)** and **[DEVELOPMENT.md](https://github.com/emkay-voice/ovos-skill-wiki-offline/blob/main/DEVELOPMENT.md)**.
 
 ## Known limitations
 
@@ -181,7 +181,7 @@ whatever's configured, generically, not specifically NLLB.
 
 ## Development
 
-See [DEVELOPMENT.md](DEVELOPMENT.md).
+See [DEVELOPMENT.md](https://github.com/emkay-voice/ovos-skill-wiki-offline/blob/main/DEVELOPMENT.md).
 
 ## Category
 **Information**
