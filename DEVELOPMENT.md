@@ -427,6 +427,17 @@ instantiation) stays reserved for `handle_fallback()` and
 wait is a reasonable cost for actually answering a question, not for
 answering the ping of "would you like to try".
 
+**Fourth bug, found by Emkay's routing test (emkay#212):** OVOS now asks
+the fallbacks that `can_answer()` and picks the FIRST one that says yes;
+nothing after it is asked. "Worth trying" is therefore the wrong question.
+A yes for every question shape, and for every sentence in another
+language when a translator was configured, took 210 sentences in one
+night's run – "I don't understand", jokes, the time – and then answered
+nothing. `can_answer()` now says yes only when an article answers it
+(`lookup_entry()`, the same cheap, local lookup the handlers use), and
+never for another language: there a translation would be needed to know,
+and Common Query still asks this skill, translating.
+
 ## Adding another language
 
 Two paths, depending on what exists for that language:

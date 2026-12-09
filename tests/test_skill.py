@@ -103,16 +103,23 @@ def test_can_answer_falls_back_to_skill_lang_when_missing(skill):
     assert skill.can_answer(message) is True
 
 
-def test_can_answer_unsupported_lang_true_when_translator_configured(skill, monkeypatch):
-    """See DEVELOPMENT.md 'Ad-hoc translation for unsupported
-    languages': can_answer() checks _translator_configured() (a fast
-    config lookup) rather than _get_translator() (which can block for
-    ~40s on a first-time model load - caught live, see DEVELOPMENT.md)."""
+def test_can_answer_unsupported_lang_false_even_with_translator(skill, monkeypatch):
+    """Another language would need a translation to know whether there is
+    an answer; a yes without knowing took every sentence in that language
+    from the fallbacks after it (emkay#212). Common Query still asks."""
     import wiki_offline_skill
     monkeypatch.setattr(wiki_offline_skill, "_translator_configured", lambda: True)
     message = MagicMock()
     message.data = {"utterances": ["wer war Charlie Chaplin"], "lang": "de-de"}
-    assert skill.can_answer(message) is True
+    assert skill.can_answer(message) is False
+
+
+def test_can_answer_false_for_a_question_without_an_article(skill):
+    """A question shape alone is no answer: "I don't understand" must get
+    its turn (OVOS asks the first fallback that says yes, emkay#212)."""
+    message = MagicMock()
+    message.data = {"utterances": ["who was the blorp zorp quuxifier"], "lang": "en-us"}
+    assert skill.can_answer(message) is False
 
 
 def test_can_answer_unsupported_lang_false_without_translator(skill, monkeypatch):

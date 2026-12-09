@@ -307,12 +307,13 @@ class WikiOffline(FallbackSkill):
         _ensure_lang(self.lang.lower())
 
     def can_answer(self, message):
-        """Lightweight pre-check for the fallback 'ping' broadcast -
-        the real decision happens in handle_fallback() below. For
-        SUPPORTED_LANGS this is the same cheap prefix check as
-        before. For any OTHER language, checks _translator_configured()
-        (a fast config lookup) rather than _get_translator() (which
-        can BLOCK for ~40s on a first-time real model load) - caught
+        """Whether this skill has an answer, for the fallback 'ping':
+        yes only when an article answers it (SUPPORTED_LANGS), never for
+        another language (Common Query covers those, translating). An
+        earlier version said yes to every question shape, and to every
+        sentence in another language when a translator was configured -
+        checking _translator_configured() rather than _get_translator()
+        (which can BLOCK for ~40s on a first-time real model load) - caught
         live: calling _get_translator() here made this skill's ping
         response arrive long after the fallback service's response
         window had already closed, so it was never even considered
@@ -327,8 +328,15 @@ class WikiOffline(FallbackSkill):
             return False
         lang = message.data.get("lang", self.lang).lower()
         if lang in SUPPORTED_LANGS:
-            return _strip_question_prefix(utterances[0], lang) is not None
-        return _translator_configured()
+            # an article that answers it, not just a question shape: OVOS
+            # picks the first fallback that says yes, so a yes here without
+            # an answer kept "I don't understand" and every later fallback
+            # from ever being asked (caught by Emkay's routing test, emkay#212)
+            return lookup_entry(utterances[0], lang) is not None
+        # another language would need a translation to know - too slow for
+        # the ping, and a yes without knowing takes every question there.
+        # Common Query still asks this skill, translating (handle_common_query).
+        return False
 
     def _show_answer(self, title, text):
         """The answer as text under the article's title. Answers
