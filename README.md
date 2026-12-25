@@ -22,6 +22,7 @@ the browser, and works on any [OpenVoiceOS](https://openvoiceos.org).
 - [What this is (and isn't)](#what-this-is-and-isnt)
 - [Language support](#language-support)
 - [A Common Query + Fallback skill, not a fixed intent](#a-common-query--fallback-skill-not-a-fixed-intent)
+- [Asked first, so the question stays at home](#asked-first-so-the-question-stays-at-home)
 - [Data sourcing and licensing](#data-sourcing-and-licensing)
 - [Known limitations](#known-limitations)
 - [Install](#install)
@@ -101,6 +102,16 @@ pattern `ovos-skill-wolfie` already uses. See DEVELOPMENT.md for the
 full reasoning, including why this needed extending `FallbackSkill`
 specifically (not just adding the `@fallback_handler` decorator to a
 plain skill).
+
+## Asked first, so the question stays at home
+
+Common Query asks every knowledge skill at the same time. When this skill has the answer, Wikipedia has been asked as well, and the question has left the device. The skill therefore brings a pipeline stage of its own, `ovos-wiki-offline-pipeline`. Put it right before Common Query:
+
+```json
+{"intents": {"pipeline": ["...", "ovos-wiki-offline-pipeline", "ovos-common-query-pipeline-plugin", "..."]}}
+```
+
+It takes a question only when there is an article with exactly that title, and answers at once. Everything else goes on to Common Query as before: a title that is only nearly the same, "where is ..." and the languages that are translated. Without the stage in the pipeline, nothing changes. Emkay places it by itself.
 
 ## Data sourcing and licensing
 
