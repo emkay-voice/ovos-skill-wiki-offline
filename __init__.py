@@ -193,6 +193,36 @@ def lookup_entry(phrase, lang):
     return title, SUMMARIES_BY_LANG[lang][title]["extract"]
 
 
+SKILL_ID = "ovos-skill-wiki-offline.emkay-voice"
+#: "where is ...": a place is better answered by a map, so the early stage
+#: (pipeline.py) leaves these to common query
+WHERE = {"en-us": "where", "es-es": "dónde", "fr-fr": "où", "da-dk": "hvor "}
+_loaded = set()
+
+
+def is_loaded():
+    """Whether the skill runs, so that the early stage has somebody to hand over to."""
+    return bool(_loaded)
+
+
+def exact_entry(phrase, lang):
+    """(title, short answer) when an article has exactly the title that was
+    asked about, else None: no fuzzy match, no "where is"."""
+    if lang not in SUPPORTED_LANGS or phrase.strip().lower().startswith(WHERE[lang]):
+        return None
+    subject = _strip_question_prefix(phrase, lang)
+    if not subject:
+        return None
+    _ensure_lang(lang)
+    index = TITLE_INDEX_BY_LANG[lang]
+    key = subject.lower()
+    for k in [key] + [key[len(a):] for a in LEADING_ARTICLES.get(lang, []) if key.startswith(a)]:
+        if k in index:
+            title = index[k]
+            return title, SUMMARIES_BY_LANG[lang][title]["extract"]
+    return None
+
+
 def lookup_answer(phrase, lang):
     """The short spoken answer (str) or None. Shared by both the Common
     Query and fallback entry points below - one implementation, two
@@ -305,6 +335,11 @@ class WikiOffline(FallbackSkill):
     def initialize(self):
         # this skill's own language is ready before the first question
         _ensure_lang(self.lang.lower())
+        _loaded.add(self.skill_id)
+
+    def shutdown(self):
+        _loaded.discard(self.skill_id)
+        super().shutdown()
 
     def can_answer(self, message):
         """Whether this skill has an answer, for the fallback 'ping':
